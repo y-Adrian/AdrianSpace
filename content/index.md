@@ -23,6 +23,10 @@ Stay curious. Keep building.
 
   An pocket app runs on Milkv-Duo-S
 
++ [**foldable-content**](https://github.com/y-Adrian/foldable-content)
+
+  An Obsidian plugin for folding prose and parts of code blocks.
+
 # Projects I contributed
 + Contributions will be listed here.
 
