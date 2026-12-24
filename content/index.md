@@ -25,7 +25,7 @@ Stay curious. Keep building.
 
 + [**foldable-content**](https://github.com/y-Adrian/foldable-content)
 
-  An Obsidian plugin for folding prose and parts of code blocks.
+  An Obsidian plugin for folding prose and parts of code blocks. [View on Obsidian Community](https://community.obsidian.md/plugins/foldable-content).
 
 # Projects I contributed
 + Contributions will be listed here.
