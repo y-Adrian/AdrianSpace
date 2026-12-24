@@ -44,6 +44,10 @@ export const defaultContentPageLayout: PageLayout = {
       component: Component.ContentMeta(),
       condition: (page) => page.fileData.slug !== "index",
     }),
+    Component.ConditionalRender({
+      component: Component.MobileOnly(Component.MobileTOC()),
+      condition: (page) => page.fileData.slug !== "index",
+    }),
   ],
   afterBody: [],
   left: [],

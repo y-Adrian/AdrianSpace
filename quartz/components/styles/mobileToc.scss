@@ -1,0 +1,79 @@
+@use "../../styles/variables.scss" as *;
+
+.mobile-toc {
+  display: none;
+}
+
+@media all and ($mobile) {
+  .mobile-toc {
+    display: block;
+    flex: 1 0 100%;
+    margin-top: 0.45rem;
+    padding-top: 0.2rem;
+    border-top: 1px solid color-mix(in srgb, var(--lightgray) 82%, transparent);
+  }
+
+  .mobile-toc summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.4rem;
+    padding: 0.35rem 0.15rem;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--headerFont);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--darkgray);
+  }
+
+  .mobile-toc summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-toc-chevron {
+    width: 1.1rem;
+    height: 1.1rem;
+    transition: transform 0.2s ease;
+  }
+
+  .mobile-toc[open] .mobile-toc-chevron {
+    transform: rotate(180deg);
+  }
+
+  .mobile-toc-nav {
+    padding: 0.1rem 0 0.5rem;
+  }
+
+  .mobile-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mobile-toc li {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  @for $i from 1 through 6 {
+    .mobile-toc li.depth-#{$i} {
+      padding-left: calc(0.9rem * #{$i});
+    }
+  }
+
+  .mobile-toc a {
+    display: block;
+    padding: 0.38rem 0.15rem;
+    color: var(--darkgray);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    text-decoration: none;
+    border-radius: 4px;
+  }
+
+  .mobile-toc a:hover {
+    color: var(--secondary);
+  }
+}

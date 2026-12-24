@@ -1,6 +1,8 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { FullSlug, resolveRelative } from "../util/path"
 import style from "./styles/siteNav.scss"
+// @ts-ignore
+import script from "./scripts/siteNav.inline"
 
 const links: Array<{ label: string; slug: FullSlug }> = [
   { label: "Home", slug: "index" as FullSlug },
@@ -36,4 +38,5 @@ const SiteNav: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
 }
 
 SiteNav.css = style
+SiteNav.afterDOMLoaded = script
 export default (() => SiteNav) satisfies QuartzComponentConstructor
