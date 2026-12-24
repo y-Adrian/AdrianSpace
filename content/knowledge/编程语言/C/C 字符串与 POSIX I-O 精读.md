@@ -7,8 +7,8 @@ title: C 字符串与 POSIX I/O 精读
 description: read/write、mmap、fcntl、缓冲区安全与长度前缀协议
 date: 2026/05/28
 aliases:
-  - "编程语言/C/C 字符串与 POSIX I/O 精读"
-  - "articles/编程语言/C/C 字符串与 POSIX I/O 精读"
+  - "编程语言/C/C 字符串与 POSIX I-O 精读"
+  - "articles/编程语言/C/C 字符串与 POSIX I-O 精读"
 contentType: knowledge
 showArticleMeta: true
 ---

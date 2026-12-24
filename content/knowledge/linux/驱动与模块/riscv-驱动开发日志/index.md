@@ -22,7 +22,7 @@ contentType: knowledge
 
 ## 1. 板卡与环境
 
-来自 [[articles/riscv-driver-development-log/2026-05-30 — 环境搭建]] / [[../../../../articles/riscv-driver-development-log/完善学习规划，进行测试问题定位]]；变更时改本表。
+来自 [[articles/practice on milkv-duo-s/Prepare develop environment for buildroot|2026-05-30 — 环境搭建]]；变更时改本表。
 
 | 项 | 记录 |
 |----|------|
@@ -63,11 +63,10 @@ contentType: knowledge
 
 | 日期 | 日志 |
 |------|------|
-| 2026-06-05 | [[articles/riscv-driver-development-log/2026-06-05]]（I2C 扫描，总线 2 上 `0x36`） |
+| 2026-06-05 | [[articles/practice on milkv-duo-s/I2C camera scanning|I2C 扫描摄像头]]（总线 2 上 `0x36`） |
 | 2026-06-03 | [[../../../../articles/practice on milkv-duo-s/Learn concurrency, interrupts, and timers]]（waitqueue / hrtimer / tasklet） |
-| 2026-06-02 | [[../../../../articles/riscv-driver-development-log/完善学习规划，进行测试问题定位]]（llseek、DT 节点） |
-| 2026-05-31 | [[articles/riscv-driver-development-log/2026-05-31 — 创建字符设备文件]]（含 dynamic debug） |
-| 2026-05-30 | [[articles/riscv-driver-development-log/2026-05-30 — 环境搭建]] |
+| 2026-05-31 | [[articles/practice on milkv-duo-s/create char device|创建字符设备文件]]（含 dynamic debug） |
+| 2026-05-30 | [[articles/practice on milkv-duo-s/Prepare develop environment for buildroot|环境搭建]] |
 
 ---
 
@@ -97,6 +96,7 @@ flowchart LR
 | RISC-V 异常入口 / entry.S | [[knowledge/linux/学习路径/RISC-V 异常入口与 entry.S 精读]] |
 | Duo S OV5647 I2C | [[Duo S 上 OV5647：从 i2cdetect 到 I2C 驱动骨架]] |
 | 12 周路线 | [[学习路线]] |
+| 驱动学习笔记 | [[学习笔记]] |
 | 面试复习 | [[Linux 内核驱动面试知识点速览]] |
 
 **RISC-V 注意点**（写日志时可对照）：

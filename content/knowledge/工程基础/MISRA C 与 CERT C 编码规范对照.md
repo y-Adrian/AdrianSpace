@@ -93,7 +93,7 @@ flowchart TB
 | **INT** 整数 | 溢出、截断、符号转换 | 协议长度、DMA 计数 |
 | **ARR** 数组 | 越界、长度 off-by-one | 缓冲区、FAM |
 | **MEM** 内存 | UAF、double-free、泄漏 | 驱动 probe/remove |
-| **STR** 字符串 | 无界拷贝 | 用 `snprintf` [[knowledge/编程语言/C/C 字符串与 POSIX I/O 精读]] |
+| **STR** 字符串 | 无界拷贝 | 用 `snprintf` [[knowledge/编程语言/C/C 字符串与 POSIX I-O 精读]] |
 | **CON** 并发 | 数据竞争 | mutex/atomic，非 volatile [[内核同步机制总览]] |
 | **FIO** 文件 I/O | 路径遍历、权限 | OTA、配置加载 |
 | **API** 误用 | 忽略返回值 | 检查 `read`/`malloc` 返回值 |

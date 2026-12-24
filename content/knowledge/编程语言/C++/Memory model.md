@@ -1,5 +1,5 @@
 ---
-title: Questions at first
+title: C++ 内存模型：问答与补充
 date: 2026/09/18
 aliases:
   - "编程语言/C++/Memory model"
@@ -8,7 +8,7 @@ contentType: knowledge
 showArticleMeta: true
 modified: 2026-10-12
 ---
-# 1 Questions at first
+# 1 C++ 内存模型：问答与补充
 
 + **For shared memory, if different processes mapped one shared memory, and they manipulate one data with atomic operation, will the atomic operation work correctly to solve the problem of data races?** 
 	Hardware atomics can be useful for processes mapping the same shared pages, but this is not a blanket portability guarantee for arbitrary `std::atomic<T>`. Check the compiler/runtime contract, alignment, object initialization, shared layout and whether the exact operation is lock-free on the target. A non-lock-free implementation may call a runtime helper; it must not be assumed to provide process-shared synchronization. Even a lock-free counter does not make the surrounding queue or payload correct: publication, consumption and reclamation still need an explicit protocol.

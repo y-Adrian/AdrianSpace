@@ -1,5 +1,5 @@
 ---
-title: Questions at beginning
+title: C++ 虚函数实现与对象布局
 date: 2026/09/18
 aliases:
   - "编程语言/C++/virtual function"
@@ -7,7 +7,7 @@ aliases:
 contentType: knowledge
 showArticleMeta: true
 ---
-# 1 Questions at beginning
+# 1 C++ 虚函数实现与对象布局
 
 + How is virtual function implemented?
 + How can I see the structure through inspecting in an executable?

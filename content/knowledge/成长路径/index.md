@@ -139,7 +139,7 @@ contentType: knowledge
 - [x] [[knowledge/linux/内核机制/cgroup 使用指南|cgroup 使用指南]]
 - [x] [[knowledge/linux/内核机制/存储与IO子系统|存储与 IO 子系统]]
 - [x] [[knowledge/linux/内核机制/设备树内核 API（OF API）|设备树内核 API（OF API）]]（属性读取、GPIO/Clock/IRQ 获取）
-- [x] [[../linux/内核机制/Clock and Pinctrl subsystem|Clock and Pinctrl subsystem]]（时钟树、consumer API、引脚复用）
+- [x] [[knowledge/linux/内核机制/Clock and Pinctrl subsystem|Clock and Pinctrl subsystem]]（时钟树、consumer API、引脚复用）
 - [x] [[knowledge/linux/内核机制/GPIO 与 gpiod 子系统|GPIO 与 gpiod 子系统]]（descriptor API、GPIO 中断、调试）
 - [x] [[knowledge/linux/内核机制/内核定时器与时间管理|内核定时器与时间管理]]（jiffies/HZ、timer_list、hrtimer、delayed_work）
 - [x] [[knowledge/linux/内核机制/内核链表与常用数据结构|内核链表与常用数据结构]]（list_head、container_of、hlist、rbtree、IDR）
@@ -184,12 +184,12 @@ contentType: knowledge
 
 > 按日在 [[knowledge/linux/驱动与模块/riscv-驱动开发日志/index|RISC-V 驱动开发日志]] 追加；教程型文章仍写在 `驱动与模块/` 或 `学习路径/`。
 
-- [x] **板卡与环境** 登记（内核版本、triplet、串口）→ [[knowledge/linux/驱动与模块/riscv-驱动开发日志/index|日志索引 §1]]、[[articles/riscv-driver-development-log/2026-05-30 — 环境搭建]]
-- [x] **字符设备 hello** 模块 `insmod` + `/dev` 或 sysfs 验证 → [[articles/riscv-driver-development-log/2026-05-31 — 创建字符设备文件]]
-- [x] **设备树** 节点与 `compatible` / `probe` 打通（对照 [[knowledge/linux/学习路径/设备树实战指南]]）→ [[../../articles/riscv-driver-development-log/完善学习规划，进行测试问题定位]]
+- [x] **板卡与环境** 登记（内核版本、triplet、串口）→ [[knowledge/linux/驱动与模块/riscv-驱动开发日志/index|日志索引 §1]]、[[articles/practice on milkv-duo-s/Prepare develop environment for buildroot|2026-05-30 — 环境搭建]]
+- [x] **字符设备 hello** 模块 `insmod` + `/dev` 或 sysfs 验证 → [[articles/practice on milkv-duo-s/create char device|2026-05-31 — 创建字符设备文件]]
+- [x] **设备树** 节点与 `compatible` / `probe` 打通（对照 [[knowledge/linux/学习路径/设备树实战指南]]）
 - [x] **RISC-V 特权模式与 OpenSBI**（教程）→ [[knowledge/linux/学习路径/RISC-V 特权模式与 OpenSBI]]
 - [x] **RISC-V 异常入口 / entry.S**（教程）→ [[knowledge/linux/学习路径/RISC-V 异常入口与 entry.S 精读]]
-- [x] **并发 / 定时器 / I2C 扫描**（日志）→ [[../../articles/practice on milkv-duo-s/Learn concurrency, interrupts, and timers]]、[[articles/riscv-driver-development-log/2026-06-05]]
+- [x] **并发 / 定时器 / I2C 扫描**（日志）→ [[../../articles/practice on milkv-duo-s/Learn concurrency, interrupts, and timers]]、[[articles/practice on milkv-duo-s/I2C camera scanning|2026-06-05 — I2C 扫描摄像头]]
 - [x] **OV5647 I2C 驱动骨架**（接 `0x36` / Chip ID）→ [[knowledge/linux/驱动与模块/Duo S 上 OV5647：从 i2cdetect 到 I2C 驱动骨架]]
 
 ---
@@ -274,7 +274,7 @@ contentType: knowledge
 - [x] **C++ 对象模型与 Rule of 0/3/5** → [[knowledge/编程语言/C++/C++ 对象模型与 Rule of Zero-Three-Five]]
 - [x] **Sanitizer + 单元测试** → [[knowledge/编程语言/C/C++ Sanitizer 与单元测试入门]]
 - [x] **C/C++ 性能优化方法论** → [[knowledge/编程语言/C/C++ 性能优化方法论]]
-- [x] **C 字符串与 POSIX I/O** → [[knowledge/编程语言/C/C 字符串与 POSIX I/O 精读]]
+- [x] **C 字符串与 POSIX I/O** → [[knowledge/编程语言/C/C 字符串与 POSIX I-O 精读]]
 - [x] **C99/C11 实用特性** → [[knowledge/编程语言/C/C99-C11 实用特性]]
 - [x] **C++ ABI 深读** → [[knowledge/编程语言/C++/C++ ABI 深读]]
 - [x] **PMR / 自定义分配器** → [[knowledge/编程语言/C++/PMR 与自定义分配器]]

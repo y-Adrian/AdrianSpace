@@ -46,7 +46,7 @@ sequenceDiagram
   S->>C: echo 同样帧
 ```
 
-与 [[knowledge/编程语言/C/C 字符串与 POSIX I/O 精读#6. 长度前缀协议（防粘包）]]、[[knowledge/网络与DPDK/网络编程/TCP 连接、粘包与常见陷阱]] 同一套 **帧格式**：`uint32_t len`（大端）+ payload，且 **len 设上限** 防 OOM。
+与 [[knowledge/编程语言/C/C 字符串与 POSIX I-O 精读#6. 长度前缀协议（防粘包）]]、[[knowledge/网络与DPDK/网络编程/TCP 连接、粘包与常见陷阱]] 同一套 **帧格式**：`uint32_t len`（大端）+ payload，且 **len 设上限** 防 OOM。
 
 ### 2.2 `read_full` / `write_full`
 
@@ -367,7 +367,7 @@ perf script | stackcollapse-perf.pl | flamegraph.pl > flame.svg
 ## 7. 相关链接
 
 - [[精通 C-C++ 学习路径]]
-- [[knowledge/编程语言/C/C 字符串与 POSIX I/O 精读]]
+- [[knowledge/编程语言/C/C 字符串与 POSIX I-O 精读]]
 - [[C 与 C++ 混用]]
 - [[C++ 对象模型与 Rule of Zero-Three-Five]]
 - [[knowledge/编程语言/C/C++ Sanitizer 与单元测试入门]]

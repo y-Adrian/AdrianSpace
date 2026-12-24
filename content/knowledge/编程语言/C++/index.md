@@ -25,12 +25,19 @@ contentType: knowledge
 - [[PMR 与自定义分配器]]
 - [[C++20 协程与 Modules 选用决策]]
 - [[模板元编程基础]]
+- [[knowledge/编程语言/C++/模版函数实例化的时机|模板函数实例化的时机]]
+- [[knowledge/编程语言/C++/virtual function|C++ 虚函数实现与对象布局]]
+- [[knowledge/编程语言/C++/Pointer and reference|指针与引用]]
+- [[knowledge/编程语言/C++/Trivial knowledge points|零散知识点]]
 
 ## 库与并发
 
 - [[STL 容器算法手册]]
 - [[C++多线程与多进程编程]]
 - [[内存模型]]
+- [[knowledge/编程语言/C++/Memory model|C++ 内存模型：问答与补充]]
+- [[knowledge/编程语言/C++/C++ atomic 学习笔记|C++ atomic 学习笔记]]
+- [[knowledge/编程语言/C++/The difference between the two ways to use shared_ptr|shared_ptr 的两种用法]]
 - [[无锁编程]]
 - [[嵌入式 C++ 编译约束]]
 - [[C++ 封装 DPDK 数据面]]

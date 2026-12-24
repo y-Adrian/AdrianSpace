@@ -46,7 +46,7 @@ flowchart LR
 |---|------|----------|
 | 1 | [[C 内存模型与未定义行为]] | 栈堆、指针、UB Top10 |
 | 2 | [[C 编译链接与 ABI]] | 符号、静态/动态链接、交叉编译 |
-| 3 | [[knowledge/编程语言/C/C 字符串与 POSIX I/O 精读]] | read/write、mmap、长度前缀 |
+| 3 | [[knowledge/编程语言/C/C 字符串与 POSIX I-O 精读]] | read/write、mmap、长度前缀 |
 | 4 | [[C99-C11 实用特性]] | 指定初始化、FAM、`_Generic` |
 | 5 | [[knowledge/linux/内核机制/传统 IPC：System V 与 POSIX|传统 IPC]] | 管道、msg/shm/sem |
 

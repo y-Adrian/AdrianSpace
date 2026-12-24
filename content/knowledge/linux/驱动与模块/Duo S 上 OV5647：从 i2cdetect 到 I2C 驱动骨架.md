@@ -17,7 +17,7 @@ showArticleMeta: true
 
 # 1 Duo S 上 OV5647：从 i2cdetect 到 I2C 驱动骨架
 
-[[articles/riscv-driver-development-log/2026-06-05|2026-06-05 日志]] 已在 Milk-V Duo S 的 **i2c-2** 上扫到地址 `0x36`，并用 `i2ctransfer` 读出 Chip ID `0x5647`——这是 **OV5647** 的典型指纹。本文把流水账收成 **可复现的 bring-up + 最小 `i2c_driver`**，对应学习路线 **项目 B（I²C 设备驱动）** 的前半段：先证明「总线通、ID 对、probe 能绑」，再谈 MIPI / V4L2 出图。
+[[articles/practice on milkv-duo-s/I2C camera scanning|2026-06-05 日志]] 已在 Milk-V Duo S 的 **i2c-2** 上扫到地址 `0x36`，并用 `i2ctransfer` 读出 Chip ID `0x5647`——这是 **OV5647** 的典型指纹。本文把流水账收成 **可复现的 bring-up + 最小 `i2c_driver`**，对应学习路线 **项目 B（I²C 设备驱动）** 的前半段：先证明「总线通、ID 对、probe 能绑」，再谈 MIPI / V4L2 出图。
 
 总线模型总览仍见 [[knowledge/linux/学习路径/I2C 与 SPI 驱动选学]]；特权级背景见 [[knowledge/linux/学习路径/RISC-V 特权模式与 OpenSBI]]。
 
@@ -292,7 +292,7 @@ dmesg | tail
 
 | 文档 | 用途 |
 |------|------|
-| [[articles/riscv-driver-development-log/2026-06-05]] | 原始扫描与 ID 读数 |
+| [[articles/practice on milkv-duo-s/I2C camera scanning|2026-06-05 — I2C 扫描摄像头]] | 原始扫描与 ID 读数 |
 | [[knowledge/linux/学习路径/I2C 与 SPI 驱动选学]] | 总线模型与 bring-up 习惯 |
 | [[knowledge/linux/驱动与模块/platform 驱动完整案例]] | 对照：platform vs i2c client |
 | [[knowledge/linux/驱动与模块/riscv-驱动开发日志/学习路线]] | Phase 5 项目 B |

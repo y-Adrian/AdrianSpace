@@ -21,6 +21,8 @@ contentType: knowledge
 | [[knowledge/linux/内核机制/index|内核机制]] | 系统调用、内存、调度、存储 IO、cgroup |
 | [[knowledge/linux/驱动与模块/index|驱动与模块]] | 内核模块与驱动入门；**RISC-V 板级开发日志**见 [[knowledge/linux/驱动与模块/riscv-驱动开发日志/index]] |
 | [[knowledge/linux/平台与构建/index|平台与构建]] | 交叉编译、Buildroot/Yocto 相关长文 |
+| [[knowledge/linux/OTA/index|OTA 与升级]] | 固件在线升级、A/B 回滚与可观测性 |
+| [[knowledge/linux/文件系统/index|文件系统与存储]] | eMMC、Flash、UBI 与根文件系统实践 |
 
 ## 1.2 快速入口
 

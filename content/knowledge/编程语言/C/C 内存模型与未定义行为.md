@@ -207,7 +207,7 @@ memcpy(&i, &f, sizeof i);
 
 - [[knowledge/编程语言/C/index|C 语言目录]]
 - [[C 编译链接与 ABI]]
-- [[knowledge/编程语言/C/C 字符串与 POSIX I/O 精读]]
+- [[knowledge/编程语言/C/C 字符串与 POSIX I-O 精读]]
 - [[C99-C11 实用特性]]
 - [[knowledge/工程基础/编程中非常关键、非常常用的数学技巧#1.2 位运算与 2 的幂（最高频）]]
 - [[knowledge/linux/内核机制/如何通过虚拟地址查找物理地址]]

@@ -66,7 +66,7 @@ apt source libc6
 | 入口 | `read()` → `__libc_read` |
 | 内核 | `SYSCALL_DEFINE3(read, ...)` |
 
-对照 [[knowledge/编程语言/C/C 字符串与 POSIX I/O 精读]]：部分读写、EINTR 在 glibc 是否封装。
+对照 [[knowledge/编程语言/C/C 字符串与 POSIX I-O 精读]]：部分读写、EINTR 在 glibc 是否封装。
 
 ### 3.3 阅读技巧
 

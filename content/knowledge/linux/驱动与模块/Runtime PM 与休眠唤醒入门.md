@@ -152,5 +152,5 @@ grep -R . /sys/devices/.../power/ 2>/dev/null | head
 
 - [[knowledge/linux/驱动与模块/platform 驱动完整案例]]\
 - [[knowledge/linux/学习路径/设备树实战指南]]\
-- [[../内核机制/Clock and Pinctrl subsystem]]\
+- [[knowledge/linux/内核机制/Clock and Pinctrl subsystem]]\
 - 内核文档：`Documentation/driver-api/pm/`、`Documentation/power/`
