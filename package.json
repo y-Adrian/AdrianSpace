@@ -18,6 +18,7 @@
     "format": "npx prettier . --write",
     "content:calibrate": "node scripts/calibrate-content.mjs",
     "content:fix-escapes": "node scripts/fix-prose-escapes.mjs --fix",
+    "stats:refresh": "node scripts/refresh-project-stats.mjs",
     "test": "tsx --test",
     "profile": "0x -D prof ./quartz/bootstrap-cli.mjs build --concurrency=1",
     "clean": "node scripts/clean.mjs"

@@ -1,12 +1,11 @@
 import { ComponentChildren } from "preact"
-// @ts-ignore
-import projectStatsScript from "../scripts/projectStats.inline"
 import { Element, ElementContent, Root } from "hast"
 import { visit } from "unist-util-visit"
 import { htmlToJsx } from "../../util/jsx"
 import { resolveRelative } from "../../util/path"
 import { isWrittenArticle } from "../../util/content"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "../types"
+import projectStats from "../../static/project-stats.json"
 
 function element(
   tagName: string,
@@ -60,6 +59,12 @@ function githubRepository(href: unknown): { url: string; owner: string; repo: st
   } catch {
     return undefined
   }
+}
+
+function projectStat(repository: string, metric: "stars" | "forks"): number | undefined {
+  const stats = (projectStats as Record<string, Record<string, unknown>>)[repository]
+  const value = stats?.[metric]
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined
 }
 
 const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentProps) => {
@@ -162,8 +167,19 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
         })
 
         for (const repository of repositories) {
+          const repositoryKey = `${repository.owner}/${repository.repo}`
           for (const metric of ["stars", "forks"] as const) {
             const label = metric === "stars" ? "Star" : "Fork"
+            const value = projectStat(repositoryKey, metric)
+            const countLabel = value === undefined ? "—" : String(value)
+            const countTitle =
+              value === undefined
+                ? "GitHub count temporarily unavailable"
+                : value.toLocaleString("en")
+            const countText =
+              value === undefined
+                ? "—"
+                : new Intl.NumberFormat("en", { notation: "compact" }).format(value)
             const icon = element("svg", "home-project-stat-icon", [
               ...(metric === "stars"
                 ? [element("path", undefined, [], {
@@ -190,16 +206,15 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
               element("a", `home-project-badge home-project-${metric}`, [
                 icon,
                 element("span", "home-project-stat-label", [text(label)]),
-                element("span", "home-project-stat-count", [text("…")], {
-                  "data-project-metric": metric,
-                  "aria-label": "Loading count",
+                element("span", "home-project-stat-count", [text(countText)], {
+                  "aria-label": countLabel,
+                  title: countTitle,
                 }),
               ], {
                 href: metric === "forks" ? `${repository.url}/forks` : repository.url,
                 target: "_blank",
                 rel: "noopener noreferrer",
-                "data-project-repository": `${repository.owner}/${repository.repo}`,
-                "aria-label": `GitHub ${metric} for ${repository.owner}/${repository.repo}`,
+                "aria-label": `GitHub ${metric} for ${repositoryKey}`,
               }),
             )
           }
@@ -277,7 +292,5 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
   const classString = ["popover-hint", ...classes].join(" ")
   return <article class={classString}>{content}</article>
 }
-
-Content.afterDOMLoaded = projectStatsScript
 
 export default (() => Content) satisfies QuartzComponentConstructor
