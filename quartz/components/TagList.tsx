@@ -32,6 +32,7 @@ TagList.css = `
   gap: 0.4rem;
   margin: 1rem 0;
   flex-wrap: wrap;
+  font-family: var(--navFont);
 }
 
 .section-li > .section > .desc > .tags {

@@ -1,6 +1,7 @@
 .content-meta {
   margin-top: 0;
   color: var(--darkgray);
+  font-family: var(--navFont);
 
   &[show-comma="true"] {
     > *:not(:last-child) {
@@ -12,7 +13,6 @@
     }
   }
 }
-
 
 .content-meta-views {
   display: inline-flex;

@@ -390,18 +390,18 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
               "a",
               "home-project-download home-project-download-npm",
               [
+                element("span", "home-project-download-label", [text("Total downloads:")]),
                 element("span", "home-project-download-count", [text(count)], {
                   "aria-label": String(marketDownloads.count),
                 }),
-                element("span", "home-project-download-label", [text("downloads")]),
-                element("span", "home-project-download-source", [text("npm + npmmirror")]),
+                element("span", "home-project-download-source", [text("(npm + npmmirror)")]),
               ],
               {
                 href: `https://dshmarket.com/p/${repository.owner}/${repository.repo}/`,
                 target: "_blank",
                 rel: "noopener noreferrer",
-                title: `${count} npm + npmmirror downloads${period}${checked}`,
-                "aria-label": `${count} all-time npm and npmmirror downloads for ${repositoryKey}`,
+                title: `${count} total downloads from npm and npmmirror${period}${checked}`,
+                "aria-label": `${count} total downloads from npm and npmmirror for ${repositoryKey}`,
               },
             ),
           )
@@ -418,18 +418,18 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
               "a",
               "home-project-download home-project-download-obsidian",
               [
+                element("span", "home-project-download-label", [text("Total downloads:")]),
                 element("span", "home-project-download-count", [text(count)], {
                   "aria-label": String(obsidianDownloads.count),
                 }),
-                element("span", "home-project-download-label", [text("downloads")]),
-                element("span", "home-project-download-source", [text("Obsidian")]),
+                element("span", "home-project-download-source", [text("(Obsidian Community)")]),
               ],
               {
                 href: `https://community.obsidian.md/plugins/${encodeURIComponent(repository.repo)}`,
                 target: "_blank",
                 rel: "noopener noreferrer",
-                title: `${count} Obsidian Community downloads${checked}`,
-                "aria-label": `${count} Obsidian Community downloads for ${repositoryKey}`,
+                title: `${count} total downloads from Obsidian Community${checked}`,
+                "aria-label": `${count} total downloads from Obsidian Community for ${repositoryKey}`,
               },
             ),
           )
