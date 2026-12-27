@@ -29,7 +29,7 @@ Stay curious. Keep building.
 
 + [**dsh-radar**](https://github.com/y-Adrian/dsh-radar)
 
-  A DeepSeek Harness plugin: a right-sidebar dispatch board that queues sessions and lets you review, approve requests, and answer questions in place. [Plugin page](https://y-adrian.github.io/dsh-radar/).
+  **dsh-radar** is a DeepSeek Harness plugin that turns the right sidebar into a cross-session dispatch board for running, waiting-for-you and finished sessions, with summaries, token usage and in-place approvals or answers. Install with `dsh plugin add dsh-radar-board`, then open **dsh-radar** from the session header or the right-sidebar tab. [Plugin page & usage](https://y-adrian.github.io/dsh-radar/).
 
 # Projects I contributed
 + Contributions will be listed here.
