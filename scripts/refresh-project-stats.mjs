@@ -12,6 +12,8 @@ const MARKET_CATALOG_URL = "https://awesome-dsh-plugin.com/plugins.json"
 const NPM_REGISTRY_URL = "https://registry.npmjs.org"
 const NPM_DOWNLOADS_URL = "https://api.npmjs.org/downloads/range"
 const NPMMIRROR_DOWNLOADS_URL = "https://registry.npmmirror.com/downloads/range"
+const OBSIDIAN_COMMUNITY_URL = "https://community.obsidian.md/plugins"
+const OBSIDIAN_PLUGIN_URL = /https:\/\/community\.obsidian\.md\/plugins\/([A-Za-z0-9_.-]+)/gu
 const MAX_DOWNLOAD_RANGE_DAYS = 365
 
 function isCount(value) {
@@ -27,6 +29,15 @@ export function extractRepositories(markdown) {
     if (!repositories.has(key)) repositories.set(key, { owner, name })
   }
   return [...repositories.values()]
+}
+
+export function extractObsidianPlugins(markdown) {
+  const plugins = new Map()
+  for (const [, rawId] of markdown.matchAll(OBSIDIAN_PLUGIN_URL)) {
+    const pluginId = rawId.replace(/\.+$/u, "").toLowerCase()
+    if (pluginId) plugins.set(pluginId, pluginId)
+  }
+  return [...plugins.values()]
 }
 
 export function normalizeStats(raw) {
@@ -45,6 +56,8 @@ export function normalizeStats(raw) {
     const stats = { stars: value.stars, forks: value.forks }
     const marketDownloads = normalizeMarketDownloads(value.marketDownloads)
     if (marketDownloads) stats.marketDownloads = marketDownloads
+    const obsidianDownloads = normalizeObsidianDownloads(value.obsidianDownloads)
+    if (obsidianDownloads) stats.obsidianDownloads = obsidianDownloads
     normalized.push([key, stats])
   }
   return Object.fromEntries(normalized)
@@ -57,6 +70,17 @@ export function normalizeMarketDownloads(raw) {
   const downloads = { count: raw.count }
   for (const field of ["start", "end", "checkedAt"]) {
     if (typeof raw[field] === "string" && raw[field].trim()) downloads[field] = raw[field]
+  }
+  return downloads
+}
+
+export function normalizeObsidianDownloads(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !isCount(raw.count)) {
+    return undefined
+  }
+  const downloads = { count: raw.count }
+  if (typeof raw.checkedAt === "string" && raw.checkedAt.trim()) {
+    downloads.checkedAt = raw.checkedAt
   }
   return downloads
 }
@@ -207,6 +231,44 @@ export async function fetchAllTimeDownloads(
   }
 }
 
+export function parseObsidianPluginDownloads(html) {
+  if (typeof html !== "string") return undefined
+  const match = html.match(
+    /<div[^>]*class="[^"]*\btext-muted\b[^"]*"[^>]*>\s*Downloads\s*<\/div>\s*<div[^>]*>\s*([\d,]+)\s*<\/div>/u,
+  )
+  if (!match) return undefined
+  const count = Number(match[1].replaceAll(",", ""))
+  return isCount(count) ? count : undefined
+}
+
+export async function fetchObsidianPluginDownloads(
+  pluginId,
+  {
+    fetchImpl = fetch,
+    communityUrl = process.env.OBSIDIAN_COMMUNITY_URL ?? OBSIDIAN_COMMUNITY_URL,
+    today = new Date().toISOString().slice(0, 10),
+  } = {},
+) {
+  const id = typeof pluginId === "string" ? pluginId.trim() : ""
+  if (!id) throw new Error("Obsidian plugin id is missing")
+
+  const response = await fetchImpl(
+    `${communityUrl.replace(/\/$/u, "")}/${encodeURIComponent(id)}`,
+    {
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 (compatible; adrian-blog-project-stats)",
+      },
+      signal: AbortSignal.timeout(30_000),
+    },
+  )
+  if (!response.ok) throw new Error(`Obsidian Community responded with ${response.status}`)
+
+  const count = parseObsidianPluginDownloads(await response.text())
+  if (count === undefined) throw new Error("Obsidian Community returned an unexpected format")
+  return { count, checkedAt: today }
+}
+
 export async function fetchMarketCatalog({ catalogUrl, fetchImpl = fetch } = {}) {
   const response = await fetchImpl(
     catalogUrl ?? process.env.DSH_MARKET_CATALOG_URL ?? MARKET_CATALOG_URL,
@@ -252,6 +314,7 @@ export async function fetchRepositoryStats(repository, { token, apiUrl, fetchImp
 async function main() {
   const markdown = await readFile(HOMEPAGE_FILE, "utf8")
   const repositories = extractRepositories(markdown)
+  const obsidianPlugins = extractObsidianPlugins(markdown)
   if (repositories.length === 0) {
     console.warn("[project-stats] No GitHub repositories found in content/index.md")
     return
@@ -278,6 +341,7 @@ async function main() {
   const next = {}
   let failed = 0
   let marketRefreshed = 0
+  let obsidianRefreshed = 0
   for (const repository of repositories) {
     const key = `${repository.owner}/${repository.name}`
     let repositoryStats
@@ -299,6 +363,10 @@ async function main() {
     if (previousDownloads) {
       stats.marketDownloads = previousDownloads
     }
+    const previousObsidianDownloads = previous[key]?.obsidianDownloads
+    if (previousObsidianDownloads) {
+      stats.obsidianDownloads = previousObsidianDownloads
+    }
     if (marketEntries) {
       const entry = findMarketEntry(marketEntries, repository)
       const npmPackage = typeof entry?.npm === "string" ? entry.npm.trim() : ""
@@ -318,6 +386,20 @@ async function main() {
         )
       }
     }
+    const obsidianPluginId = obsidianPlugins.find(
+      (pluginId) => pluginId === repository.name.toLowerCase(),
+    )
+    if (obsidianPluginId) {
+      try {
+        stats.obsidianDownloads = await fetchObsidianPluginDownloads(obsidianPluginId)
+        obsidianRefreshed++
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        console.warn(
+          `[project-stats] Could not refresh Obsidian Community downloads for ${key}: ${message}`,
+        )
+      }
+    }
     next[key] = stats
   }
 
@@ -329,7 +411,11 @@ async function main() {
   console.log(
     `[project-stats] Wrote ${Object.keys(sorted).length}/${repositories.length} repositories${
       failed ? ` (${failed} failed, kept previous values where available)` : ""
-    }${marketRefreshed ? ` (${marketRefreshed} all-time download counts refreshed)` : ""}`,
+    }${marketRefreshed ? ` (${marketRefreshed} all-time download counts refreshed)` : ""}${
+      obsidianRefreshed
+        ? ` (${obsidianRefreshed} Obsidian Community download counts refreshed)`
+        : ""
+    }`,
   )
 }
 

@@ -88,6 +88,23 @@ function projectMarketDownloads(repository: string): MarketDownloads | undefined
   }
 }
 
+type ObsidianDownloads = {
+  count: number
+  checkedAt?: string
+}
+
+function projectObsidianDownloads(repository: string): ObsidianDownloads | undefined {
+  const stats = (projectStats as Record<string, Record<string, unknown>>)[repository]
+  const downloads = stats?.obsidianDownloads
+  if (!downloads || typeof downloads !== "object" || Array.isArray(downloads)) return undefined
+  const { count, checkedAt } = downloads as Record<string, unknown>
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 0) return undefined
+  return {
+    count,
+    checkedAt: typeof checkedAt === "string" ? checkedAt : undefined,
+  }
+}
+
 const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentProps) => {
   if (fileData.slug === "index") {
     const projectGroups = new Set(["projects-i-started", "projects-i-contributed"])
@@ -278,6 +295,58 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
                   rel: "noopener noreferrer",
                   "aria-label": `All-time npm and npmmirror downloads for ${repositoryKey}`,
                 }),
+              ]),
+            )
+          }
+          const obsidianDownloads = projectObsidianDownloads(repositoryKey)
+          if (obsidianDownloads) {
+            const checked = obsidianDownloads.checkedAt
+              ? ` · checked ${obsidianDownloads.checkedAt}`
+              : ""
+            const icon = element("svg", "home-project-stat-icon", [
+              element("path", undefined, [], { d: "M12 3v12m0 0 4-4m-4 4-4-4M4 20h16" }),
+            ], {
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth: 2,
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+              "aria-hidden": "true",
+            })
+            item.children.push(
+              element("p", "home-project-market", [
+                element(
+                  "a",
+                  "home-project-badge home-project-downloads home-project-obsidian",
+                  [
+                    icon,
+                    element("span", "home-project-stat-label", [
+                      text("Obsidian downloads"),
+                    ]),
+                    element(
+                      "span",
+                      "home-project-stat-count",
+                      [
+                        text(
+                          new Intl.NumberFormat("en", { notation: "compact" }).format(
+                            obsidianDownloads.count,
+                          ),
+                        ),
+                      ],
+                      {
+                        "aria-label": String(obsidianDownloads.count),
+                        title: `${obsidianDownloads.count.toLocaleString("en")} Obsidian Community downloads${checked}`,
+                      },
+                    ),
+                  ],
+                  {
+                    href: `https://community.obsidian.md/plugins/${encodeURIComponent(repository.repo)}`,
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    "aria-label": `Obsidian Community downloads for ${repositoryKey}`,
+                  },
+                ),
               ]),
             )
           }

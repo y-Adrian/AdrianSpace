@@ -2,12 +2,15 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import {
   downloadDateRanges,
+  extractObsidianPlugins,
   extractRepositories,
   fetchAllTimeDownloads,
   fetchMarketCatalog,
+  fetchObsidianPluginDownloads,
   fetchRepositoryStats,
   findMarketEntry,
   normalizeStats,
+  parseObsidianPluginDownloads,
   shiftDay,
   sumDailyDownloads,
 } from "./refresh-project-stats.mjs"
@@ -27,6 +30,17 @@ test("extractRepositories finds unique GitHub repositories", () => {
   ])
 })
 
+test("extractObsidianPlugins finds unique community plugin IDs linked on the homepage", () => {
+  const markdown = [
+    "[Foldable Content](https://community.obsidian.md/plugins/foldable-content)",
+    "[again](https://community.obsidian.md/plugins/foldable-content/)",
+    "[other](https://community.obsidian.md/plugins/other-plugin?ref=home)",
+    "[not a plugin](https://community.obsidian.md/plugins)",
+  ].join("\n")
+
+  assert.deepEqual(extractObsidianPlugins(markdown), ["foldable-content", "other-plugin"])
+})
+
 test("normalizeStats drops malformed values", () => {
   assert.deepEqual(
     normalizeStats({
@@ -42,8 +56,14 @@ test("normalizeStats drops malformed values", () => {
           end: "2026-12-26",
           checkedAt: "2026-12-27",
         },
+        obsidianDownloads: { count: 80, checkedAt: "2026-12-27" },
       },
-      "i/j": { stars: 1, forks: 0, marketDownloads: { count: "1k" } },
+      "i/j": {
+        stars: 1,
+        forks: 0,
+        marketDownloads: { count: "1k" },
+        obsidianDownloads: { count: "80" },
+      },
     }),
     {
       "a/b": { stars: 2, forks: 0 },
@@ -56,6 +76,7 @@ test("normalizeStats drops malformed values", () => {
           end: "2026-12-26",
           checkedAt: "2026-12-27",
         },
+        obsidianDownloads: { count: 80, checkedAt: "2026-12-27" },
       },
       "i/j": { stars: 1, forks: 0 },
     },
@@ -216,4 +237,50 @@ test("fetchAllTimeDownloads sums npm and npmmirror from first publish through ye
     checkedAt: "2026-12-27",
   })
   assert.equal(requests.length, 3)
+})
+
+test("parseObsidianPluginDownloads reads the Downloads total from the community page", () => {
+  assert.equal(
+    parseObsidianPluginDownloads(
+      '<div class="text-muted">Downloads</div><div class="">80</div><div>Releases</div>',
+    ),
+    80,
+  )
+  assert.equal(
+    parseObsidianPluginDownloads(
+      '<div class="text-muted">Downloads</div><div class="">1,019</div>',
+    ),
+    1019,
+  )
+  assert.equal(parseObsidianPluginDownloads("<div>Downloads</div><div>—</div>"), undefined)
+})
+
+test("fetchObsidianPluginDownloads reads the public plugin page", async () => {
+  const stats = await fetchObsidianPluginDownloads("foldable-content", {
+    communityUrl: "https://community.example.test/plugins",
+    today: "2026-12-27",
+    fetchImpl: async (url, options) => {
+      assert.equal(url, "https://community.example.test/plugins/foldable-content")
+      assert.match(options.headers["User-Agent"], /Mozilla\/5\.0/)
+      return {
+        ok: true,
+        text: async () => '<div class="text-muted">Downloads</div><div class="">80</div>',
+      }
+    },
+  })
+
+  assert.deepEqual(stats, { count: 80, checkedAt: "2026-12-27" })
+
+  await assert.rejects(
+    fetchObsidianPluginDownloads("foldable-content", {
+      fetchImpl: async () => ({ ok: false, status: 429 }),
+    }),
+    /Obsidian Community responded with 429/,
+  )
+  await assert.rejects(
+    fetchObsidianPluginDownloads("foldable-content", {
+      fetchImpl: async () => ({ ok: true, text: async () => "<div>No count</div>" }),
+    }),
+    /returned an unexpected format/,
+  )
 })
