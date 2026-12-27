@@ -105,6 +105,41 @@ function projectObsidianDownloads(repository: string): ObsidianDownloads | undef
   }
 }
 
+function hasClassName(node: Element, name: string): boolean {
+  const classNames = node.properties.className
+  return Array.isArray(classNames) && classNames.includes(name)
+}
+
+function collectAnchors(node: Element): Element[] {
+  const anchors: Element[] = []
+  for (const child of node.children) {
+    if (child.type !== "element") continue
+    if (child.tagName === "a") anchors.push(child)
+    else anchors.push(...collectAnchors(child))
+  }
+  return anchors
+}
+
+function textWithoutLinks(node: ElementContent): string {
+  if (node.type === "text") return node.value
+  if (node.type !== "element" || node.tagName === "a") return ""
+  return node.children.map(textWithoutLinks).join("")
+}
+
+function projectActionLink(label: string, href: string, ariaLabel: string): Element {
+  return element(
+    "a",
+    "home-project-action",
+    [text(label), element("span", "home-project-action-icon", [text("↗")])],
+    {
+      href,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      "aria-label": ariaLabel,
+    },
+  )
+}
+
 const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentProps) => {
   if (fileData.slug === "index") {
     const projectGroups = new Set(["projects-i-started", "projects-i-contributed"])
@@ -118,6 +153,20 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
         index++
       }
       return index
+    }
+    const countProjectLinks = (list: Element): number => {
+      let count = 0
+      for (const item of list.children) {
+        if (item.type !== "element" || item.tagName !== "li") continue
+        let hasRepository = false
+        visit(item, "element", (child) => {
+          if (child.tagName === "a" && githubRepository(child.properties.href)) {
+            hasRepository = true
+          }
+        })
+        if (hasRepository) count++
+      }
+      return count
     }
     const wrapProjectSections = (parent: Root | Element): void => {
       const children = [...parent.children]
@@ -142,7 +191,28 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
             headingId === "projects-i-contributed"
               ? "home-project-group home-project-contributed"
               : "home-project-group home-project-started"
-          wrapped.push(element("section", groupClass, [child, next]))
+          const projectCount = countProjectLinks(next)
+          const headingChildren: ElementContent[] = [child]
+          if (projectCount > 0) {
+            headingChildren.push(
+              element(
+                "span",
+                "home-project-heading-count",
+                [text(`${String(projectCount).padStart(2, "0")} open source`)],
+                {
+                  "aria-label": `${projectCount} open source ${
+                    projectCount === 1 ? "project" : "projects"
+                  }`,
+                },
+              ),
+            )
+          }
+          wrapped.push(
+            element("section", groupClass, [
+              element("div", "home-project-heading", headingChildren),
+              next,
+            ]),
+          )
           index = nextIndex
         } else {
           wrapped.push(child)
@@ -182,8 +252,7 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
     visit(tree, "element", (node) => {
       if (node.tagName === "h1" || node.tagName === "h2" || node.tagName === "h3") {
         followsProjectsHeading =
-          typeof node.properties.id === "string" &&
-          projectGroups.has(node.properties.id)
+          typeof node.properties.id === "string" && projectGroups.has(node.properties.id)
         return
       }
       if (node.tagName !== "ul" || !followsProjectsHeading) return
@@ -192,44 +261,60 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
       for (const item of node.children) {
         if (item.type !== "element" || item.tagName !== "li") continue
 
-        const paragraph = item.children.find(
+        const header = item.children.find(
           (child): child is Element => child.type === "element" && child.tagName === "p",
         )
-        const badgeContainer = paragraph ?? item
+        const titleAnchor = header?.children.find(
+          (child): child is Element =>
+            child.type === "element" &&
+            child.tagName === "a" &&
+            !hasClassName(child, "home-project-badge"),
+        )
+        const repository = githubRepository(titleAnchor?.properties.href)
+        if (!header || !titleAnchor || !repository) {
+          item.properties.className = ["home-project-placeholder"]
+          continue
+        }
 
-        const repositories: { url: string; owner: string; repo: string }[] = []
-        visit(item, "element", (child) => {
-          if (child.tagName !== "a") return
-          const repository = githubRepository(child.properties.href)
-          if (repository) repositories.push(repository)
-        })
+        const repositoryKey = `${repository.owner}/${repository.repo}`
+        const titleClasses = Array.isArray(titleAnchor.properties.className)
+          ? [...titleAnchor.properties.className]
+          : []
+        if (!titleClasses.includes("home-project-title")) titleClasses.push("home-project-title")
+        titleAnchor.properties.className = titleClasses
+        titleAnchor.properties.target = "_blank"
+        titleAnchor.properties.rel = "noopener noreferrer"
+        titleAnchor.children = [element("span", "home-project-title-text", titleAnchor.children)]
 
-        for (const repository of repositories) {
-          const repositoryKey = `${repository.owner}/${repository.repo}`
-          for (const metric of ["stars", "forks"] as const) {
-            const label = metric === "stars" ? "Star" : "Fork"
-            const value = projectStat(repositoryKey, metric)
-            const countLabel = value === undefined ? "—" : String(value)
-            const countTitle =
-              value === undefined
-                ? "GitHub count temporarily unavailable"
-                : value.toLocaleString("en")
-            const countText =
-              value === undefined
-                ? "—"
-                : new Intl.NumberFormat("en", { notation: "compact" }).format(value)
-            const icon = element("svg", "home-project-stat-icon", [
+        const stats: ElementContent[] = []
+        for (const metric of ["stars", "forks"] as const) {
+          const label = metric === "stars" ? "Star" : "Fork"
+          const value = projectStat(repositoryKey, metric)
+          const countLabel = value === undefined ? "—" : String(value)
+          const countTitle =
+            value === undefined ? "GitHub count temporarily unavailable" : value.toLocaleString("en")
+          const countText =
+            value === undefined
+              ? "—"
+              : new Intl.NumberFormat("en", { notation: "compact" }).format(value)
+          const icon = element(
+            "svg",
+            "home-project-stat-icon",
+            [
               ...(metric === "stars"
-                ? [element("path", undefined, [], {
-                    d: "m12 3 2.8 5.7 6.3.9-4.5 4.4 1 6.2-5.6-3-5.6 3 1-6.2L2.9 9.6l6.3-.9Z",
-                  })]
+                ? [
+                    element("path", undefined, [], {
+                      d: "m12 3 2.8 5.7 6.3.9-4.5 4.4 1 6.2-5.6-3-5.6 3 1-6.2L2.9 9.6l6.3-.9Z",
+                    }),
+                  ]
                 : [
                     element("path", undefined, [], { d: "M6 6v3a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V6M12 12v6" }),
                     ...[[6, 4], [18, 4], [12, 20]].map(([cx, cy]) =>
                       element("circle", undefined, [], { cx, cy, r: 2 }),
                     ),
                   ]),
-            ], {
+            ],
+            {
               viewBox: "0 0 24 24",
               fill: "none",
               stroke: "currentColor",
@@ -237,120 +322,167 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
               strokeLinecap: "round",
               strokeLinejoin: "round",
               "aria-hidden": "true",
-            })
+            },
+          )
 
-            badgeContainer.children.push(text(" "))
-            badgeContainer.children.push(
-              element("a", `home-project-badge home-project-${metric}`, [
+          stats.push(
+            element(
+              "a",
+              `home-project-badge home-project-${metric}`,
+              [
                 icon,
                 element("span", "home-project-stat-label", [text(label)]),
                 element("span", "home-project-stat-count", [text(countText)], {
                   "aria-label": countLabel,
                   title: countTitle,
                 }),
-              ], {
+              ],
+              {
                 href: metric === "forks" ? `${repository.url}/forks` : repository.url,
                 target: "_blank",
                 rel: "noopener noreferrer",
                 "aria-label": `GitHub ${metric} for ${repositoryKey}`,
-              }),
-            )
-          }
-          const downloads = projectMarketDownloads(repositoryKey)
-          if (downloads) {
-            const period = downloads.start ? ` since ${downloads.start}` : ""
-            const checked = downloads.checkedAt ? ` · checked ${downloads.checkedAt}` : ""
-            const icon = element("svg", "home-project-stat-icon", [
-              element("path", undefined, [], { d: "M12 3v12m0 0 4-4m-4 4-4-4M4 20h16" }),
-            ], {
-              viewBox: "0 0 24 24",
-              fill: "none",
-              stroke: "currentColor",
-              strokeWidth: 2,
-              strokeLinecap: "round",
-              strokeLinejoin: "round",
-              "aria-hidden": "true",
-            })
-            item.children.push(
-              element("p", "home-project-market", [
-                element("a", "home-project-badge home-project-downloads", [
-                  icon,
-                  element("span", "home-project-stat-label", [text("all-time downloads")]),
-                  element(
-                    "span",
-                    "home-project-stat-count",
-                    [
-                      text(
-                        new Intl.NumberFormat("en", { notation: "compact" }).format(downloads.count),
-                      ),
-                    ],
-                    {
-                      "aria-label": String(downloads.count),
-                      title: `${downloads.count.toLocaleString("en")} npm + npmmirror downloads${period}${checked}`,
-                    },
-                  ),
-                ], {
-                  href: `https://dshmarket.com/p/${repository.owner}/${repository.repo}/`,
-                  target: "_blank",
-                  rel: "noopener noreferrer",
-                  "aria-label": `All-time npm and npmmirror downloads for ${repositoryKey}`,
-                }),
-              ]),
-            )
-          }
-          const obsidianDownloads = projectObsidianDownloads(repositoryKey)
-          if (obsidianDownloads) {
-            const checked = obsidianDownloads.checkedAt
-              ? ` · checked ${obsidianDownloads.checkedAt}`
-              : ""
-            const icon = element("svg", "home-project-stat-icon", [
-              element("path", undefined, [], { d: "M12 3v12m0 0 4-4m-4 4-4-4M4 20h16" }),
-            ], {
-              viewBox: "0 0 24 24",
-              fill: "none",
-              stroke: "currentColor",
-              strokeWidth: 2,
-              strokeLinecap: "round",
-              strokeLinejoin: "round",
-              "aria-hidden": "true",
-            })
-            item.children.push(
-              element("p", "home-project-market", [
-                element(
-                  "a",
-                  "home-project-badge home-project-downloads home-project-obsidian",
-                  [
-                    icon,
-                    element("span", "home-project-stat-label", [
-                      text("Obsidian downloads"),
-                    ]),
-                    element(
-                      "span",
-                      "home-project-stat-count",
-                      [
-                        text(
-                          new Intl.NumberFormat("en", { notation: "compact" }).format(
-                            obsidianDownloads.count,
-                          ),
-                        ),
-                      ],
-                      {
-                        "aria-label": String(obsidianDownloads.count),
-                        title: `${obsidianDownloads.count.toLocaleString("en")} Obsidian Community downloads${checked}`,
-                      },
-                    ),
-                  ],
-                  {
-                    href: `https://community.obsidian.md/plugins/${encodeURIComponent(repository.repo)}`,
-                    target: "_blank",
-                    rel: "noopener noreferrer",
-                    "aria-label": `Obsidian Community downloads for ${repositoryKey}`,
-                  },
-                ),
-              ]),
-            )
+              },
+            ),
+          )
+        }
+
+        const description = item.children.find(
+          (child): child is Element =>
+            child !== header &&
+            child.type === "element" &&
+            child.tagName === "p" &&
+            !hasClassName(child, "home-project-market"),
+        )
+        const actions: ElementContent[] = []
+        if (description) {
+          for (const anchor of collectAnchors(description)) {
+            const href = anchor.properties.href
+            if (typeof href !== "string") continue
+            const originalLabel = nodeText(anchor).trim()
+            const label = href.startsWith("https://community.obsidian.md/plugins/")
+              ? "Community"
+              : originalLabel
+            actions.push(projectActionLink(label, href, originalLabel || label))
           }
         }
+        if (actions.length === 0) {
+          actions.push(
+            projectActionLink("GitHub", repository.url, `GitHub repository for ${repositoryKey}`),
+          )
+        }
+        const descriptionText = description
+          ? textWithoutLinks(description)
+              .replace(/\s+/gu, " ")
+              .replace(/\s+([.,;:!?])/gu, "$1")
+              .replace(/\.{2,}$/u, ".")
+              .trim()
+          : ""
+
+        const downloads: ElementContent[] = []
+        const marketDownloads = projectMarketDownloads(repositoryKey)
+        if (marketDownloads) {
+          const period = marketDownloads.start ? ` since ${marketDownloads.start}` : ""
+          const checked = marketDownloads.checkedAt ? ` · checked ${marketDownloads.checkedAt}` : ""
+          const count = marketDownloads.count.toLocaleString("en")
+          downloads.push(
+            element(
+              "a",
+              "home-project-download home-project-download-npm",
+              [
+                element("span", "home-project-download-count", [text(count)], {
+                  "aria-label": String(marketDownloads.count),
+                }),
+                element("span", "home-project-download-label", [text("downloads")]),
+                element("span", "home-project-download-source", [text("npm + npmmirror")]),
+              ],
+              {
+                href: `https://dshmarket.com/p/${repository.owner}/${repository.repo}/`,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                title: `${count} npm + npmmirror downloads${period}${checked}`,
+                "aria-label": `${count} all-time npm and npmmirror downloads for ${repositoryKey}`,
+              },
+            ),
+          )
+        }
+
+        const obsidianDownloads = projectObsidianDownloads(repositoryKey)
+        if (obsidianDownloads) {
+          const checked = obsidianDownloads.checkedAt
+            ? ` · checked ${obsidianDownloads.checkedAt}`
+            : ""
+          const count = obsidianDownloads.count.toLocaleString("en")
+          downloads.push(
+            element(
+              "a",
+              "home-project-download home-project-download-obsidian",
+              [
+                element("span", "home-project-download-count", [text(count)], {
+                  "aria-label": String(obsidianDownloads.count),
+                }),
+                element("span", "home-project-download-label", [text("downloads")]),
+                element("span", "home-project-download-source", [text("Obsidian")]),
+              ],
+              {
+                href: `https://community.obsidian.md/plugins/${encodeURIComponent(repository.repo)}`,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                title: `${count} Obsidian Community downloads${checked}`,
+                "aria-label": `${count} Obsidian Community downloads for ${repositoryKey}`,
+              },
+            ),
+          )
+        }
+
+        const details = element("div", "home-project-details", [
+          element("div", "home-project-details-inner", [
+            element("div", "home-project-details-content", [
+              ...(descriptionText
+                ? [element("p", "home-project-description", [text(descriptionText)])]
+                : []),
+              element("div", "home-project-card-actions", actions),
+            ]),
+          ]),
+        ])
+
+        const expand = element(
+          "span",
+          "home-project-expand",
+          [
+            element(
+              "svg",
+              "home-project-expand-icon",
+              [element("path", undefined, [], { d: "m6 9 6 6 6-6" })],
+              {
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                strokeWidth: 2,
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                "aria-hidden": "true",
+              },
+            ),
+          ],
+          { "aria-hidden": "true" },
+        )
+
+        item.properties = {
+          ...item.properties,
+          className: ["home-project-card"],
+          tabIndex: 0,
+          title: "Hover or focus to show project details",
+        }
+        item.children = [
+          element("div", "home-project-card-head", [
+            titleAnchor,
+            element("div", "home-project-card-downloads", downloads),
+            element("div", "home-project-stats", stats),
+            expand,
+          ]),
+          details,
+        ]
       }
     })
 
