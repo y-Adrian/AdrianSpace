@@ -9,6 +9,10 @@ const HOMEPAGE_FILE = path.join(ROOT, "content", "index.md")
 const STATS_FILE = path.join(ROOT, "quartz", "static", "project-stats.json")
 const GITHUB_REPOSITORY = /https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/gu
 const MARKET_CATALOG_URL = "https://awesome-dsh-plugin.com/plugins.json"
+const NPM_REGISTRY_URL = "https://registry.npmjs.org"
+const NPM_DOWNLOADS_URL = "https://api.npmjs.org/downloads/range"
+const NPMMIRROR_DOWNLOADS_URL = "https://registry.npmmirror.com/downloads/range"
+const MAX_DOWNLOAD_RANGE_DAYS = 365
 
 function isCount(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= 0
@@ -80,17 +84,127 @@ export function findMarketEntry(entries, repository) {
   )
 }
 
-export function marketDownloadsFromEntry(entry) {
-  if (!entry || typeof entry !== "object" || !isCount(entry.downloads)) return undefined
-  const downloads = { count: entry.downloads }
-  for (const [field, source] of [
-    ["start", "downloadsStart"],
-    ["end", "downloadsEnd"],
-    ["checkedAt", "downloadsCheckedAt"],
-  ]) {
-    if (typeof entry[source] === "string" && entry[source].trim()) downloads[field] = entry[source]
+export function shiftDay(day, offset) {
+  const date = new Date(`${day}T00:00:00.000Z`)
+  if (Number.isNaN(date.getTime())) throw new Error(`Invalid day: ${day}`)
+  date.setUTCDate(date.getUTCDate() + offset)
+  return date.toISOString().slice(0, 10)
+}
+
+export function downloadDateRanges(start, end) {
+  const ranges = []
+  let cursor = start
+  while (cursor <= end) {
+    const chunkEnd = shiftDay(cursor, MAX_DOWNLOAD_RANGE_DAYS - 1)
+    const rangeEnd = chunkEnd < end ? chunkEnd : end
+    ranges.push([cursor, rangeEnd])
+    cursor = shiftDay(rangeEnd, 1)
   }
-  return downloads
+  return ranges
+}
+
+export function sumDailyDownloads(payload, source = "npm downloads API") {
+  if (!payload || typeof payload !== "object" || !Array.isArray(payload.downloads)) {
+    throw new Error(`${source} returned an unexpected format`)
+  }
+  let total = 0
+  for (const day of payload.downloads) {
+    if (!day || typeof day !== "object" || !isCount(day.downloads)) {
+      throw new Error(`${source} returned an unexpected format`)
+    }
+    total += day.downloads
+  }
+  return total
+}
+
+export async function fetchPackageCreatedAt(
+  npmPackage,
+  { registryUrl = process.env.NPM_REGISTRY_URL ?? NPM_REGISTRY_URL, fetchImpl = fetch } = {},
+) {
+  const response = await fetchImpl(
+    `${registryUrl.replace(/\/$/u, "")}/${encodeURIComponent(npmPackage)}`,
+    {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "adrian-blog-project-stats",
+      },
+      signal: AbortSignal.timeout(30_000),
+    },
+  )
+  if (!response.ok) throw new Error(`npm registry responded with ${response.status}`)
+
+  const metadata = await response.json()
+  const createdAt = metadata?.time?.created
+  if (typeof createdAt !== "string" || Number.isNaN(Date.parse(createdAt))) {
+    throw new Error("npm registry returned an invalid creation date")
+  }
+  return new Date(createdAt).toISOString().slice(0, 10)
+}
+
+export async function fetchDownloadRange(
+  baseUrl,
+  npmPackage,
+  start,
+  end,
+  source,
+  fetchImpl = fetch,
+) {
+  let total = 0
+  for (const [from, to] of downloadDateRanges(start, end)) {
+    const response = await fetchImpl(
+      `${baseUrl.replace(/\/$/u, "")}/${from}:${to}/${encodeURIComponent(npmPackage)}`,
+      {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "adrian-blog-project-stats",
+        },
+        signal: AbortSignal.timeout(30_000),
+      },
+    )
+    if (!response.ok) throw new Error(`${source} responded with ${response.status}`)
+    total += sumDailyDownloads(await response.json(), source)
+  }
+  return total
+}
+
+export async function fetchAllTimeDownloads(
+  npmPackage,
+  {
+    fetchImpl = fetch,
+    npmRegistryUrl = process.env.NPM_REGISTRY_URL ?? NPM_REGISTRY_URL,
+    npmDownloadsUrl = process.env.NPM_DOWNLOADS_URL ?? NPM_DOWNLOADS_URL,
+    npmmirrorDownloadsUrl = process.env.NPMMIRROR_DOWNLOADS_URL ?? NPMMIRROR_DOWNLOADS_URL,
+    today = new Date().toISOString().slice(0, 10),
+  } = {},
+) {
+  if (typeof npmPackage !== "string" || !npmPackage.trim()) {
+    throw new Error("npm package name is missing")
+  }
+  const packageName = npmPackage.trim()
+  const created = await fetchPackageCreatedAt(packageName, {
+    registryUrl: npmRegistryUrl,
+    fetchImpl,
+  })
+  const end = shiftDay(today, -1)
+  if (end < created) return { count: 0, start: created, end, checkedAt: today }
+
+  const [npmTotal, npmmirrorTotal] = await Promise.all([
+    fetchDownloadRange(npmDownloadsUrl, packageName, created, end, "npm downloads API", fetchImpl),
+    fetchDownloadRange(
+      npmmirrorDownloadsUrl,
+      packageName,
+      created,
+      end,
+      "npmmirror downloads API",
+      fetchImpl,
+    ),
+  ])
+  return {
+    count: npmTotal + npmmirrorTotal,
+    start: created,
+    end,
+    checkedAt: today,
+  }
 }
 
 export async function fetchMarketCatalog({ catalogUrl, fetchImpl = fetch } = {}) {
@@ -157,7 +271,7 @@ async function main() {
     marketEntries = await fetchMarketCatalog()
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    console.warn(`[project-stats] Could not refresh dshmarket downloads: ${message}`)
+    console.warn(`[project-stats] Could not load dshmarket catalog for npm packages: ${message}`)
   }
 
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN
@@ -181,14 +295,27 @@ async function main() {
       stars: repositoryStats.stars,
       forks: repositoryStats.forks,
     }
-    if (repositoryStats.marketDownloads) {
-      stats.marketDownloads = repositoryStats.marketDownloads
+    const previousDownloads = previous[key]?.marketDownloads
+    if (previousDownloads) {
+      stats.marketDownloads = previousDownloads
     }
     if (marketEntries) {
-      const downloads = marketDownloadsFromEntry(findMarketEntry(marketEntries, repository))
-      if (downloads) {
-        stats.marketDownloads = downloads
-        marketRefreshed++
+      const entry = findMarketEntry(marketEntries, repository)
+      const npmPackage = typeof entry?.npm === "string" ? entry.npm.trim() : ""
+      if (npmPackage) {
+        try {
+          stats.marketDownloads = await fetchAllTimeDownloads(npmPackage)
+          marketRefreshed++
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          console.warn(
+            `[project-stats] Could not refresh all-time downloads for ${key}: ${message}`,
+          )
+        }
+      } else if (previousDownloads) {
+        console.warn(
+          `[project-stats] No npm package listed for ${key}; kept previous download total`,
+        )
       }
     }
     next[key] = stats
@@ -202,7 +329,7 @@ async function main() {
   console.log(
     `[project-stats] Wrote ${Object.keys(sorted).length}/${repositories.length} repositories${
       failed ? ` (${failed} failed, kept previous values where available)` : ""
-    }${marketRefreshed ? ` (${marketRefreshed} dshmarket download counts refreshed)` : ""}`,
+    }${marketRefreshed ? ` (${marketRefreshed} all-time download counts refreshed)` : ""}`,
   )
 }
 

@@ -1,12 +1,15 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
+  downloadDateRanges,
   extractRepositories,
+  fetchAllTimeDownloads,
   fetchMarketCatalog,
   fetchRepositoryStats,
   findMarketEntry,
-  marketDownloadsFromEntry,
   normalizeStats,
+  shiftDay,
+  sumDailyDownloads,
 } from "./refresh-project-stats.mjs"
 
 test("extractRepositories finds unique GitHub repositories", () => {
@@ -34,8 +37,8 @@ test("normalizeStats drops malformed values", () => {
         stars: 4,
         forks: 1,
         marketDownloads: {
-          count: 1000,
-          start: "2026-11-27",
+          count: 1019,
+          start: "2026-12-12",
           end: "2026-12-26",
           checkedAt: "2026-12-27",
         },
@@ -48,8 +51,8 @@ test("normalizeStats drops malformed values", () => {
         stars: 4,
         forks: 1,
         marketDownloads: {
-          count: 1000,
-          start: "2026-11-27",
+          count: 1019,
+          start: "2026-12-12",
           end: "2026-12-26",
           checkedAt: "2026-12-27",
         },
@@ -93,10 +96,7 @@ test("finds the matching dshmarket entry by repository URL, not by plugin name",
       name: "dsh-radar",
       owner: "y-Adrian",
       url: "https://github.com/y-Adrian/dsh-radar/",
-      downloads: 1000,
-      downloadsStart: "2026-11-27",
-      downloadsEnd: "2026-12-26",
-      downloadsCheckedAt: "2026-12-27",
+      npm: "dsh-radar-board",
     },
     {
       url: "https://example.com/y-Adrian/dsh-radar",
@@ -109,13 +109,7 @@ test("finds the matching dshmarket entry by repository URL, not by plugin name",
     name: "dsh-radar",
   })
   assert.equal(entry?.owner, "y-Adrian")
-  assert.deepEqual(marketDownloadsFromEntry(entry), {
-    count: 1000,
-    start: "2026-11-27",
-    end: "2026-12-26",
-    checkedAt: "2026-12-27",
-  })
-  assert.equal(marketDownloadsFromEntry({ name: "dsh-radar", downloads: null }), undefined)
+  assert.equal(entry?.npm, "dsh-radar-board")
 })
 
 test("fetchMarketCatalog reads the dshmarket plugins list from the public catalog", async () => {
@@ -142,4 +136,84 @@ test("fetchMarketCatalog reads the dshmarket plugins list from the public catalo
     }),
     /dshmarket catalog responded with 503/,
   )
+})
+
+test("downloadDateRanges splits a package lifetime into ranges of at most 365 days", () => {
+  assert.equal(shiftDay("2026-12-31", 1), "2027-01-01")
+  assert.deepEqual(downloadDateRanges("2025-01-01", "2027-01-09"), [
+    ["2025-01-01", "2025-12-31"],
+    ["2026-01-01", "2026-12-31"],
+    ["2027-01-01", "2027-01-09"],
+  ])
+  assert.deepEqual(downloadDateRanges("2026-12-12", "2026-12-12"), [["2026-12-12", "2026-12-12"]])
+  assert.deepEqual(downloadDateRanges("2026-12-13", "2026-12-12"), [])
+})
+
+test("sumDailyDownloads adds daily counts and rejects malformed payloads", () => {
+  assert.equal(
+    sumDailyDownloads({
+      downloads: [
+        { day: "2026-12-12", downloads: 610 },
+        { day: "2026-12-13", downloads: 344 },
+      ],
+    }),
+    954,
+  )
+  assert.throws(() => sumDailyDownloads({}), /unexpected format/)
+  assert.throws(
+    () => sumDailyDownloads({ downloads: [{ day: "2026-12-12" }] }),
+    /unexpected format/,
+  )
+})
+
+test("fetchAllTimeDownloads sums npm and npmmirror from first publish through yesterday", async () => {
+  const requests = []
+  const fetchImpl = async (url) => {
+    requests.push(url)
+    if (url === "https://registry.example.test/dsh-radar-board") {
+      return {
+        ok: true,
+        json: async () => ({ time: { created: "2026-12-12T11:38:14.965Z" } }),
+      }
+    }
+    if (url === "https://npm-downloads.example.test/2026-12-12:2026-12-26/dsh-radar-board") {
+      return {
+        ok: true,
+        json: async () => ({
+          downloads: [
+            { day: "2026-12-12", downloads: 610 },
+            { day: "2026-12-26", downloads: 344 },
+          ],
+        }),
+      }
+    }
+    if (url === "https://mirror-downloads.example.test/2026-12-12:2026-12-26/dsh-radar-board") {
+      return {
+        ok: true,
+        json: async () => ({
+          downloads: [
+            { day: "2026-12-12", downloads: 17 },
+            { day: "2026-12-26", downloads: 48 },
+          ],
+        }),
+      }
+    }
+    throw new Error(`unexpected request: ${url}`)
+  }
+
+  const stats = await fetchAllTimeDownloads("dsh-radar-board", {
+    fetchImpl,
+    npmRegistryUrl: "https://registry.example.test",
+    npmDownloadsUrl: "https://npm-downloads.example.test",
+    npmmirrorDownloadsUrl: "https://mirror-downloads.example.test",
+    today: "2026-12-27",
+  })
+
+  assert.deepEqual(stats, {
+    count: 1019,
+    start: "2026-12-12",
+    end: "2026-12-26",
+    checkedAt: "2026-12-27",
+  })
+  assert.equal(requests.length, 3)
 })

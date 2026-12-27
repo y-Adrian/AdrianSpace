@@ -241,8 +241,7 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
           }
           const downloads = projectMarketDownloads(repositoryKey)
           if (downloads) {
-            const period =
-              downloads.start && downloads.end ? ` (${downloads.start} to ${downloads.end})` : ""
+            const period = downloads.start ? ` since ${downloads.start}` : ""
             const checked = downloads.checkedAt ? ` · checked ${downloads.checkedAt}` : ""
             const icon = element("svg", "home-project-stat-icon", [
               element("path", undefined, [], { d: "M12 3v12m0 0 4-4m-4 4-4-4M4 20h16" }),
@@ -259,7 +258,7 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
               element("p", "home-project-market", [
                 element("a", "home-project-badge home-project-downloads", [
                   icon,
-                  element("span", "home-project-stat-label", [text("dshmarket · 30d downloads")]),
+                  element("span", "home-project-stat-label", [text("all-time downloads")]),
                   element(
                     "span",
                     "home-project-stat-count",
@@ -270,14 +269,14 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
                     ],
                     {
                       "aria-label": String(downloads.count),
-                      title: `${downloads.count.toLocaleString("en")} downloads in the last 30 days${period}${checked}`,
+                      title: `${downloads.count.toLocaleString("en")} npm + npmmirror downloads${period}${checked}`,
                     },
                   ),
                 ], {
                   href: `https://dshmarket.com/p/${repository.owner}/${repository.repo}/`,
                   target: "_blank",
                   rel: "noopener noreferrer",
-                  "aria-label": `dshmarket downloads for ${repositoryKey}, last 30 days`,
+                  "aria-label": `All-time npm and npmmirror downloads for ${repositoryKey}`,
                 }),
               ]),
             )
