@@ -15,10 +15,13 @@ async function mouseEnterHandler(
   }
 
   async function setPosition(popoverElement: HTMLElement) {
-    const { x, y } = await computePosition(link, popoverElement, {
+    const { y } = await computePosition(link, popoverElement, {
       strategy: "fixed",
       middleware: [inline({ x: clientX, y: clientY }), shift(), flip()],
     })
+    // Keep the inline/flip-driven vertical placement, but pin the popover horizontally
+    // so previews do not shift from link to link.
+    const x = Math.max(0, (document.documentElement.clientWidth - popoverElement.offsetWidth) / 2)
     Object.assign(popoverElement.style, {
       transform: `translate(${x.toFixed()}px, ${y.toFixed()}px)`,
     })
