@@ -905,6 +905,10 @@ body[data-slug="support-the-blog/index"] #quartz-body > footer {
   color: var(--darkgray);
 }
 
+.home-project-group > ul > li > p.home-project-market {
+  margin-top: 0.2rem;
+}
+
 .home-project-group > ul > li > p:first-child > a:first-child {
   font-family: var(--bodyFont);
   font-size: 1.05rem;
@@ -954,6 +958,14 @@ body[data-slug="support-the-blog/index"] #quartz-body > footer {
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
+}
+
+.home-project-group > ul .home-project-downloads {
+  max-width: 100%;
+  padding-left: 0;
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
+  white-space: normal;
 }
 
 :root[saved-theme="dark"] .home-project-group > ul .home-project-badge {

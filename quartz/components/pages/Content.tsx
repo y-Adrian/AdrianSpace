@@ -67,6 +67,27 @@ function projectStat(repository: string, metric: "stars" | "forks"): number | un
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined
 }
 
+type MarketDownloads = {
+  count: number
+  start?: string
+  end?: string
+  checkedAt?: string
+}
+
+function projectMarketDownloads(repository: string): MarketDownloads | undefined {
+  const stats = (projectStats as Record<string, Record<string, unknown>>)[repository]
+  const downloads = stats?.marketDownloads
+  if (!downloads || typeof downloads !== "object" || Array.isArray(downloads)) return undefined
+  const { count, start, end, checkedAt } = downloads as Record<string, unknown>
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 0) return undefined
+  return {
+    count,
+    start: typeof start === "string" ? start : undefined,
+    end: typeof end === "string" ? end : undefined,
+    checkedAt: typeof checkedAt === "string" ? checkedAt : undefined,
+  }
+}
+
 const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentProps) => {
   if (fileData.slug === "index") {
     const projectGroups = new Set(["projects-i-started", "projects-i-contributed"])
@@ -216,6 +237,49 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
                 rel: "noopener noreferrer",
                 "aria-label": `GitHub ${metric} for ${repositoryKey}`,
               }),
+            )
+          }
+          const downloads = projectMarketDownloads(repositoryKey)
+          if (downloads) {
+            const period =
+              downloads.start && downloads.end ? ` (${downloads.start} to ${downloads.end})` : ""
+            const checked = downloads.checkedAt ? ` · checked ${downloads.checkedAt}` : ""
+            const icon = element("svg", "home-project-stat-icon", [
+              element("path", undefined, [], { d: "M12 3v12m0 0 4-4m-4 4-4-4M4 20h16" }),
+            ], {
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth: 2,
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+              "aria-hidden": "true",
+            })
+            item.children.push(
+              element("p", "home-project-market", [
+                element("a", "home-project-badge home-project-downloads", [
+                  icon,
+                  element("span", "home-project-stat-label", [text("dshmarket · 30d downloads")]),
+                  element(
+                    "span",
+                    "home-project-stat-count",
+                    [
+                      text(
+                        new Intl.NumberFormat("en", { notation: "compact" }).format(downloads.count),
+                      ),
+                    ],
+                    {
+                      "aria-label": String(downloads.count),
+                      title: `${downloads.count.toLocaleString("en")} downloads in the last 30 days${period}${checked}`,
+                    },
+                  ),
+                ], {
+                  href: `https://dshmarket.com/p/${repository.owner}/${repository.repo}/`,
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  "aria-label": `dshmarket downloads for ${repositoryKey}, last 30 days`,
+                }),
+              ]),
             )
           }
         }

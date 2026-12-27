@@ -27,6 +27,10 @@ Stay curious. Keep building.
 
   An Obsidian plugin for folding prose and parts of code blocks. [View on Obsidian Community](https://community.obsidian.md/plugins/foldable-content).
 
++ [**dsh-radar**](https://github.com/y-Adrian/dsh-radar)
+
+  A DeepSeek Harness plugin: a right-sidebar dispatch board that queues sessions and lets you review, approve requests, and answer questions in place. [Plugin page](https://y-adrian.github.io/dsh-radar/).
+
 # Projects I contributed
 + Contributions will be listed here.
 
