@@ -6,6 +6,8 @@ import { resolveRelative } from "../../util/path"
 import { isWrittenArticle } from "../../util/content"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "../types"
 import projectStats from "../../static/project-stats.json"
+// @ts-ignore
+import projectStatsScript from "../scripts/projectStats.inline"
 
 function element(
   tagName: string,
@@ -72,19 +74,21 @@ type MarketDownloads = {
   start?: string
   end?: string
   checkedAt?: string
+  npmPackage?: string
 }
 
 function projectMarketDownloads(repository: string): MarketDownloads | undefined {
   const stats = (projectStats as Record<string, Record<string, unknown>>)[repository]
   const downloads = stats?.marketDownloads
   if (!downloads || typeof downloads !== "object" || Array.isArray(downloads)) return undefined
-  const { count, start, end, checkedAt } = downloads as Record<string, unknown>
+  const { count, start, end, checkedAt, npmPackage } = downloads as Record<string, unknown>
   if (typeof count !== "number" || !Number.isInteger(count) || count < 0) return undefined
   return {
     count,
     start: typeof start === "string" ? start : undefined,
     end: typeof end === "string" ? end : undefined,
     checkedAt: typeof checkedAt === "string" ? checkedAt : undefined,
+    npmPackage: typeof npmPackage === "string" && npmPackage.trim() ? npmPackage.trim() : undefined,
   }
 }
 
@@ -402,6 +406,10 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
                 rel: "noopener noreferrer",
                 title: `${count} total downloads from npm and npmmirror${period}${checked}`,
                 "aria-label": `${count} total downloads from npm and npmmirror for ${repositoryKey}`,
+                "data-project-download": "npm",
+                "data-project": repositoryKey,
+                "data-npm-package": marketDownloads.npmPackage,
+                "data-download-start": marketDownloads.start,
               },
             ),
           )
@@ -430,6 +438,9 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
                 rel: "noopener noreferrer",
                 title: `${count} total downloads from Obsidian Community${checked}`,
                 "aria-label": `${count} total downloads from Obsidian Community for ${repositoryKey}`,
+                "data-project-download": "obsidian",
+                "data-project": repositoryKey,
+                "data-obsidian-plugin": repository.repo.toLowerCase(),
               },
             ),
           )
@@ -556,5 +567,7 @@ const Content: QuartzComponent = ({ fileData, tree, allFiles }: QuartzComponentP
   const classString = ["popover-hint", ...classes].join(" ")
   return <article class={classString}>{content}</article>
 }
+
+Content.afterDOMLoaded = projectStatsScript
 
 export default (() => Content) satisfies QuartzComponentConstructor

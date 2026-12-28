@@ -68,7 +68,7 @@ export function normalizeMarketDownloads(raw) {
     return undefined
   }
   const downloads = { count: raw.count }
-  for (const field of ["start", "end", "checkedAt"]) {
+  for (const field of ["start", "end", "checkedAt", "npmPackage"]) {
     if (typeof raw[field] === "string" && raw[field].trim()) downloads[field] = raw[field]
   }
   return downloads
@@ -372,7 +372,7 @@ async function main() {
       const npmPackage = typeof entry?.npm === "string" ? entry.npm.trim() : ""
       if (npmPackage) {
         try {
-          stats.marketDownloads = await fetchAllTimeDownloads(npmPackage)
+          stats.marketDownloads = { ...(await fetchAllTimeDownloads(npmPackage)), npmPackage }
           marketRefreshed++
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)

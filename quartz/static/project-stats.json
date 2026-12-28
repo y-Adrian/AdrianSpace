@@ -3,18 +3,19 @@
     "stars": 0,
     "forks": 0,
     "marketDownloads": {
-      "count": 1019,
+      "count": 4000,
       "start": "2026-12-12",
-      "end": "2026-12-26",
-      "checkedAt": "2026-12-27"
+      "end": "2026-12-27",
+      "checkedAt": "2026-12-28",
+      "npmPackage": "dsh-radar-board"
     }
   },
   "y-Adrian/foldable-content": {
     "stars": 0,
     "forks": 0,
     "obsidianDownloads": {
-      "count": 80,
-      "checkedAt": "2026-12-27"
+      "count": 87,
+      "checkedAt": "2026-12-28"
     }
   },
   "y-Adrian/forknote": {
